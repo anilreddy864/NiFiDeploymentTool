@@ -1,0 +1,102 @@
+{% set total = deployments|length %}
+{% set successes = deployments|selectattr('status.value', 'equalto', 'SUCCESS')|list %}
+{% set dry_runs  = deployments|selectattr('status.value', 'equalto', 'DRY_RUN')|list %}
+{% set failures  = deployments|selectattr('status.value', 'equalto', 'FAILED')|list %}
+{% set ok_count = successes|length + dry_runs|length %}
+
+<div class="space-y-4">
+
+  <!-- Batch summary -->
+  <div class="flex items-center gap-3 flex-wrap">
+    {% if failures %}
+      <span class="status-pill status-FAILED">
+        <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        <span class="font-medium">{{ failures|length }} of {{ total }} failed</span>
+      </span>
+    {% else %}
+      <span class="status-pill status-SUCCESS">
+        <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>
+        <span class="font-medium">{{ ok_count }} of {{ total }} succeeded</span>
+      </span>
+    {% endif %}
+    {% if total > 1 and deployments[0].batch_id %}
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold tracking-wider uppercase bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 ring-1 ring-indigo-500/30">
+        Batch · {{ total }} flows
+      </span>
+    {% endif %}
+    {% if deployments %}
+    <span class="text-xs text-slate-500 font-mono">
+      {{ deployments[0].source_env_name }} → {{ deployments[0].target_env_name }}
+    </span>
+    {% endif %}
+  </div>
+
+  <!-- Per-flow cards -->
+  <div class="space-y-2.5" x-data="{ expanded: {{ 'null' if total > 1 else deployments[0].id if deployments else 'null' }} }">
+    {% for deployment in deployments %}
+    {% set d = deployment %}
+    {% set logs = logs_by_id.get(deployment.id, []) %}
+    <div class="rounded-xl ring-1 ring-slate-200 dark:ring-white/5 overflow-hidden">
+      <button type="button"
+              class="w-full px-4 py-3 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition text-left"
+              @click="expanded = (expanded === {{ deployment.id }} ? null : {{ deployment.id }})">
+        <span class="text-[10px] font-mono text-slate-500 w-7 text-right">{{ deployment.batch_index + 1 }}/{{ deployment.batch_size }}</span>
+        {% include "partials/_status_pill.html" %}
+        {% if deployment.was_upgrade %}
+          {% if deployment.previous_version is not none and deployment.target_version is not none and deployment.target_version < deployment.previous_version %}
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tracking-wider uppercase bg-amber-500/10 text-amber-600 dark:text-amber-300 ring-1 ring-amber-500/30">
+            <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+            revert
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold tracking-wider uppercase bg-violet-500/10 text-violet-600 dark:text-violet-300 ring-1 ring-violet-500/30">
+            <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            upgrade
+          </span>
+          {% endif %}
+        {% endif %}
+        <span class="text-sm font-medium truncate flex-1">{{ deployment.flow_name or deployment.flow_id }}</span>
+        <span class="text-xs text-slate-500 font-mono shrink-0">
+          v{{ deployment.source_version }}{% if deployment.target_version %} → v{{ deployment.target_version }}{% endif %}
+          {% if deployment.was_upgrade and deployment.previous_version is not none %}
+            {% if deployment.target_version is not none and deployment.target_version < deployment.previous_version %}
+              <span class="text-amber-500">(canvas v{{ deployment.previous_version }} → v{{ deployment.target_version }})</span>
+            {% else %}
+              <span class="text-violet-500">(canvas v{{ deployment.previous_version }} → v{{ deployment.target_version }})</span>
+            {% endif %}
+          {% endif %}
+        </span>
+        <svg class="h-4 w-4 text-slate-400 transition-transform"
+             :class="expanded === {{ deployment.id }} ? 'rotate-90' : ''"
+             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <div x-show="expanded === {{ deployment.id }}" x-transition.duration.150ms>
+        {% if deployment.error_message %}
+        <div class="px-4 pb-3">
+          <div class="rounded-md bg-rose-500/10 ring-1 ring-rose-500/25 text-rose-700 dark:text-rose-300 px-3 py-2 text-xs">{{ deployment.error_message }}</div>
+        </div>
+        {% endif %}
+        <div class="bg-slate-950/70 text-slate-100 font-mono text-[11.5px] max-h-[240px] overflow-y-auto border-t border-slate-200/60 dark:border-white/5">
+          {% for line in logs %}
+          <div class="px-4 py-0.5 flex gap-3
+                      {% if line.level == 'ERROR' %}text-rose-300
+                      {% elif line.level == 'SUCCESS' %}text-emerald-300
+                      {% else %}text-slate-300{% endif %}">
+            <span class="text-slate-500">[{{ line.timestamp.strftime('%H:%M:%S') }}]</span>
+            <span class="text-slate-500 w-14 shrink-0">{{ line.level }}</span>
+            <span class="flex-1 break-all">{{ line.message }}</span>
+          </div>
+          {% else %}
+          <div class="px-4 py-2 text-slate-500">No log lines.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="flex justify-end">
+    <a href="/history" class="text-xs font-medium text-brand-600 dark:text-brand-300 hover:underline">View in history →</a>
+  </div>
+</div>

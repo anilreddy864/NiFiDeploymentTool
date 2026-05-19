@@ -1,0 +1,28 @@
+<div x-data="{ items: [] }"
+     @toast.window="
+        const id = Date.now();
+        items.push({ id, type: $event.detail.type || 'info', msg: $event.detail.msg });
+        setTimeout(() => { items = items.filter(t => t.id !== id) }, 3800);
+     "
+     class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 w-[320px]"
+     id="toast-host">
+  <template x-for="t in items" :key="t.id">
+    <div x-show="true" x-transition.duration.250ms
+         class="rounded-xl px-4 py-3 text-sm shadow-glow ring-1 backdrop-blur-xl bg-white/80 dark:bg-white/[0.04]"
+         :class="{
+            'ring-emerald-500/30 text-emerald-700 dark:text-emerald-300': t.type === 'success',
+            'ring-rose-500/30 text-rose-700 dark:text-rose-300': t.type === 'error',
+            'ring-brand-500/30 text-brand-700 dark:text-brand-300': t.type === 'info',
+         }">
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 h-2 w-2 rounded-full"
+             :class="{
+                'bg-emerald-500': t.type === 'success',
+                'bg-rose-500': t.type === 'error',
+                'bg-brand-500': t.type === 'info',
+             }"></div>
+        <div x-text="t.msg" class="flex-1"></div>
+      </div>
+    </div>
+  </template>
+</div>

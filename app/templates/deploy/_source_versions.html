@@ -1,0 +1,20 @@
+<div class="rounded-xl ring-1 ring-slate-200 dark:ring-white/5 overflow-hidden">
+  <div class="px-4 py-2.5 text-xs uppercase tracking-widest text-slate-500 border-b border-slate-200/60 dark:border-white/5">Pick a version</div>
+  <ul class="max-h-[260px] overflow-y-auto divide-y divide-slate-200/60 dark:divide-white/5">
+    {% for v in versions %}
+    <li class="px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/[0.03] flex items-center gap-3">
+      <input type="radio" name="src_version" class="form-radio" value="{{ v.version }}"
+             @change="version = '{{ v.version }}'" />
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono font-semibold text-brand-600 dark:text-brand-300">v{{ v.version }}</span>
+          <span class="text-xs text-slate-500 truncate">{{ v.author or '—' }}</span>
+        </div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 truncate">{{ v.comments or '' }}</div>
+      </div>
+    </li>
+    {% else %}
+    <li class="px-4 py-4 text-xs text-slate-500">No versions found.</li>
+    {% endfor %}
+  </ul>
+</div>

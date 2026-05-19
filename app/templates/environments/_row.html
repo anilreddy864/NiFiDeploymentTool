@@ -1,0 +1,63 @@
+<div class="card-glass p-5 group" id="env-{{ env.id }}">
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="tier-pill tier-{{ env.tier|lower if env.tier in ['DEV','QA','STAGE','PROD'] else 'custom' }}">{{ env.tier }}</span>
+      <div class="min-w-0">
+        <div class="font-semibold truncate">{{ env.name }}</div>
+        {% if env.description %}
+        <div class="text-xs text-slate-500 truncate">{{ env.description }}</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="opacity-0 group-hover:opacity-100 transition flex items-center gap-1">
+      <button hx-get="/api/environments/{{ env.id }}/edit"
+              hx-target="#env-form-host"
+              hx-swap="innerHTML"
+              @click="$dispatch('env-drawer', { mode: 'edit', envId: {{ env.id }} })"
+              class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500 hover:text-slate-900 dark:hover:text-white">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4l10.5-10.5a2.121 2.121 0 0 0-3-3L5 17v3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button hx-delete="/api/environments/{{ env.id }}"
+              hx-target="#env-{{ env.id }}"
+              hx-swap="outerHTML"
+              hx-confirm="Delete environment '{{ env.name }}'?"
+              class="p-1.5 rounded-md hover:bg-rose-500/10 text-slate-500 hover:text-rose-500">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <dl class="mt-4 space-y-2 text-xs">
+    <div class="flex items-center gap-2">
+      <dt class="w-20 text-slate-500">NiFi</dt>
+      <dd class="font-mono truncate flex-1">{{ env.nifi_url }}</dd>
+    </div>
+    <div class="flex items-center gap-2">
+      <dt class="w-20 text-slate-500">Registry</dt>
+      <dd class="font-mono truncate flex-1">{{ env.registry_url }}</dd>
+    </div>
+    {% if env.username %}
+    <div class="flex items-center gap-2">
+      <dt class="w-20 text-slate-500">User</dt>
+      <dd class="font-mono truncate flex-1">{{ env.username }} <span class="text-slate-500">· credentials encrypted</span></dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <div class="mt-4 flex items-center justify-between">
+    <div id="env-status-{{ env.id }}" class="text-xs text-slate-500">
+      <span class="inline-flex items-center gap-1.5">
+        <span class="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
+        Connectivity unknown
+      </span>
+    </div>
+    <button hx-post="/api/environments/{{ env.id }}/test"
+            hx-target="#env-status-{{ env.id }}"
+            hx-swap="innerHTML"
+            hx-indicator="#test-spin-{{ env.id }}"
+            class="text-xs font-medium px-3 py-1.5 rounded-md ring-1 ring-slate-300 dark:ring-white/10 hover:bg-slate-100 dark:hover:bg-white/5 transition">
+      <span id="test-spin-{{ env.id }}" class="htmx-indicator inline-block animate-spin h-3 w-3 mr-1 rounded-full border-2 border-current border-r-transparent align-[-2px]"></span>
+      Test connection
+    </button>
+  </div>
+</div>

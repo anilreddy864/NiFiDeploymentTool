@@ -1,0 +1,38 @@
+<div x-data="{ a: null, b: null }">
+  <div class="px-4 py-3 border-b border-slate-200/60 dark:border-white/5 flex items-center justify-between">
+    <div class="min-w-0">
+      <div class="text-sm font-semibold truncate">{{ flow.name }}</div>
+      <div class="text-[11px] text-slate-500 font-mono truncate">{{ flow.identifier }}</div>
+    </div>
+    <button class="text-xs px-2.5 py-1 rounded-md ring-1 ring-slate-300 dark:ring-white/10 hover:bg-slate-100 dark:hover:bg-white/5 disabled:opacity-40 disabled:cursor-not-allowed"
+            :disabled="!a || !b || a === b"
+            @click="htmx.ajax('GET', `/api/registry/{{ env.id }}/buckets/{{ bucket_id }}/flows/{{ flow_id }}/diff?a=${Math.min(a,b)}&b=${Math.max(a,b)}`, '#version-detail')">
+      Compare selected
+    </button>
+  </div>
+
+  <ul class="px-2 py-2 space-y-0.5 max-h-[260px] overflow-y-auto">
+    {% for v in versions %}
+    <li class="px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-white/5 transition flex items-center gap-3">
+      <input type="checkbox"
+             class="form-check"
+             @change="if ($event.target.checked) { if (!a) { a = {{ v.version }} } else if (!b) { b = {{ v.version }} } else { $event.target.checked = false } } else { if (a === {{ v.version }}) a = null; if (b === {{ v.version }}) b = null }" />
+      <button class="flex-1 text-left min-w-0"
+              hx-get="/api/registry/{{ env.id }}/buckets/{{ bucket_id }}/flows/{{ flow_id }}/versions/{{ v.version }}"
+              hx-target="#version-detail" hx-swap="innerHTML">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-mono font-semibold text-brand-600 dark:text-brand-300">v{{ v.version }}</span>
+          <span class="text-[11px] text-slate-500 truncate">{{ v.author }}</span>
+        </div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 truncate">{{ v.comments or '—' }}</div>
+      </button>
+    </li>
+    {% else %}
+    <li class="text-xs text-slate-500 px-3 py-4">No versions.</li>
+    {% endfor %}
+  </ul>
+
+  <div id="version-detail" class="border-t border-slate-200/60 dark:border-white/5 p-4 min-h-[160px]">
+    <div class="text-xs text-slate-500">Select a version to see metadata, or pick two to compare.</div>
+  </div>
+</div>

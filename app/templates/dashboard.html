@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · {{ app_name }}{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <section>
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Welcome back</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Deploy NiFi flows across your environments — fast, audited, reversible.</p>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {% set stat_cards = [
+      ('Environments',  totals.envs,    'M4 7h16M4 12h16M4 17h16', 'brand'),
+      ('Deployments',   totals.deploys, 'M5 12h14M13 5l7 7-7 7', 'sky'),
+      ('Successful',    totals.success, 'M5 12l4 4L19 6', 'emerald'),
+      ('Failed',        totals.failed,  'M6 6l12 12M18 6L6 18', 'rose')
+    ] %}
+    {% for label, value, path, color in stat_cards %}
+      <div class="card-glass p-5">
+        <div class="flex items-center justify-between">
+          <div class="text-xs uppercase tracking-widest text-slate-500">{{ label }}</div>
+          <div class="h-8 w-8 grid place-items-center rounded-lg
+                      {% if color == 'brand' %}bg-brand-500/10 text-brand-500{% endif %}
+                      {% if color == 'sky' %}bg-sky-500/10 text-sky-500{% endif %}
+                      {% if color == 'emerald' %}bg-emerald-500/10 text-emerald-500{% endif %}
+                      {% if color == 'rose' %}bg-rose-500/10 text-rose-500{% endif %}">
+            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+          </div>
+        </div>
+        <div class="mt-3 text-3xl font-semibold tracking-tight">{{ value }}</div>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div class="card-glass lg:col-span-2 overflow-hidden">
+      <header class="px-5 py-4 flex items-center justify-between border-b border-slate-200/60 dark:border-white/5">
+        <div>
+          <div class="text-sm font-semibold">Recent deployments</div>
+          <div class="text-xs text-slate-500">Latest 8 deployment runs</div>
+        </div>
+        <a href="/history" class="text-xs font-medium text-brand-600 dark:text-brand-300 hover:underline">View all →</a>
+      </header>
+      {% if recent %}
+        <div class="divide-y divide-slate-200/60 dark:divide-white/5">
+          {% for d in recent %}
+          <a href="/history" class="flex items-center gap-4 px-5 py-3 hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+            {% include "partials/_status_pill.html" %}
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-medium truncate">{{ d.flow_name or d.flow_id }}</div>
+              <div class="text-xs text-slate-500 truncate">
+                {{ d.source_env_name }} → {{ d.target_env_name }} · v{{ d.source_version }}{% if d.target_version %} → v{{ d.target_version }}{% endif %}
+              </div>
+            </div>
+            <div class="text-xs text-slate-500 font-mono">{{ d.started_at.strftime('%b %d, %H:%M') }}</div>
+          </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="px-5 py-12 text-center text-sm text-slate-500">
+          No deployments yet — kick one off from the <a href="/deploy" class="text-brand-500">Deploy</a> page.
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card-glass overflow-hidden">
+      <header class="px-5 py-4 border-b border-slate-200/60 dark:border-white/5">
+        <div class="text-sm font-semibold">Environments</div>
+        <div class="text-xs text-slate-500">{{ envs|length }} configured</div>
+      </header>
+      {% if envs %}
+      <ul class="divide-y divide-slate-200/60 dark:divide-white/5">
+        {% for e in envs %}
+        <li class="px-5 py-3 flex items-center gap-3">
+          <span class="tier-pill tier-{{ e.tier|lower if e.tier in ['DEV','QA','STAGE','PROD'] else 'custom' }}">{{ e.tier }}</span>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-medium truncate">{{ e.name }}</div>
+            <div class="text-xs text-slate-500 truncate font-mono">{{ e.nifi_url }}</div>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="px-5 py-10 text-center text-sm text-slate-500">
+        <p>No environments yet.</p>
+        <a href="/environments" class="inline-block mt-3 px-3 py-1.5 rounded-md bg-brand-600 hover:bg-brand-500 text-white text-xs font-medium">Add environment</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

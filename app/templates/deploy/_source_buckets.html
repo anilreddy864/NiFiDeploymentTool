@@ -1,0 +1,7 @@
+<select class="form-input" x-model="bucketId"
+        @change="sourceBucketName = ($event.target.options[$event.target.selectedIndex]||{}).text || ''; loadSourceFlows()">
+  <option value="">Select bucket…</option>
+  {% for b in buckets %}
+  <option value="{{ b.identifier }}">{{ b.name }}</option>
+  {% endfor %}
+</select>

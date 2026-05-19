@@ -1,0 +1,32 @@
+<div class="space-y-3">
+  <div class="flex items-center justify-between">
+    <div class="text-sm font-semibold">Comparing <span class="font-mono text-brand-600 dark:text-brand-300">v{{ a }} → v{{ b }}</span></div>
+    <div class="text-xs text-slate-500 font-mono">
+      <span class="text-emerald-500">+{{ diff.totals.added }}</span>
+      <span class="text-rose-500 ml-2">-{{ diff.totals.removed }}</span>
+      <span class="text-amber-500 ml-2">~{{ diff.totals.changed }}</span>
+    </div>
+  </div>
+
+  {% set kinds = [('processors','Processors'),('connections','Connections'),('controllerServices','Controller Services'),('processGroups','Process Groups')] %}
+  {% for key, label in kinds %}
+    {% set section = diff[key] %}
+    {% if section and (section.added or section.removed or section.changed) %}
+    <details class="rounded-md ring-1 ring-slate-200 dark:ring-white/10" open>
+      <summary class="cursor-pointer px-3 py-2 text-xs font-semibold flex items-center justify-between">
+        <span>{{ label }}</span>
+        <span class="font-mono text-slate-500">
+          <span class="text-emerald-500">+{{ section.added|length }}</span>
+          <span class="text-rose-500 ml-2">-{{ section.removed|length }}</span>
+          <span class="text-amber-500 ml-2">~{{ section.changed|length }}</span>
+        </span>
+      </summary>
+      <ul class="text-xs px-3 py-2 space-y-1 font-mono">
+        {% for item in section.added %}<li class="text-emerald-500">+ {{ item.name or item.id }}{% if item.type %} <span class="text-slate-500">({{ item.type.split('.')[-1] }})</span>{% endif %}</li>{% endfor %}
+        {% for item in section.removed %}<li class="text-rose-500">− {{ item.name or item.id }}{% if item.type %} <span class="text-slate-500">({{ item.type.split('.')[-1] }})</span>{% endif %}</li>{% endfor %}
+        {% for item in section.changed %}<li class="text-amber-500">~ {{ item.after.name or item.before.name or item.id }}</li>{% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+  {% endfor %}
+</div>

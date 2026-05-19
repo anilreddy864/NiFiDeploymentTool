@@ -1,0 +1,6 @@
+<select class="form-input" x-model="targetBucketName">
+  <option value="">Select bucket…</option>
+  {% for b in buckets %}
+  <option value="{{ b.name }}">{{ b.name }}</option>
+  {% endfor %}
+</select>

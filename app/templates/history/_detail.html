@@ -1,0 +1,74 @@
+<div class="space-y-4">
+  {% set d = deployment %}
+  <div class="flex items-center gap-3 flex-wrap">
+    {% include "partials/_status_pill.html" %}
+    {% if deployment.was_upgrade %}
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-semibold tracking-wider uppercase bg-violet-500/10 text-violet-600 dark:text-violet-300 ring-1 ring-violet-500/30">
+        <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        Upgrade
+      </span>
+    {% endif %}
+    <span class="text-sm font-semibold">{{ deployment.flow_name or deployment.flow_id }}</span>
+  </div>
+
+  {% if deployment.was_upgrade %}
+  <div class="rounded-md bg-violet-500/5 ring-1 ring-violet-500/20 px-3 py-2 text-xs text-violet-700 dark:text-violet-300">
+    In-place upgrade: process group <span class="font-mono">{{ deployment.process_group_id }}</span>
+    was rolled forward from <b>v{{ deployment.previous_version }}</b> → <b>v{{ deployment.target_version }}</b>.
+    Rolling back will restore v{{ deployment.previous_version }} on the same PG instead of deleting it.
+  </div>
+  {% endif %}
+
+  <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
+    <dt class="text-slate-500">Source</dt>
+    <dd class="font-mono">{{ deployment.source_env_name }}</dd>
+    <dt class="text-slate-500">Target</dt>
+    <dd class="font-mono">{{ deployment.target_env_name }}</dd>
+    <dt class="text-slate-500">Versions</dt>
+    <dd class="font-mono">v{{ deployment.source_version }}{% if deployment.target_version %} → v{{ deployment.target_version }}{% endif %}</dd>
+    <dt class="text-slate-500">Bucket</dt>
+    <dd class="font-mono truncate">{{ deployment.bucket_name or deployment.bucket_id }}</dd>
+    <dt class="text-slate-500">Process group</dt>
+    <dd class="font-mono truncate">{{ deployment.process_group_id or '—' }}</dd>
+    <dt class="text-slate-500">Started</dt>
+    <dd class="font-mono">{{ deployment.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</dd>
+    <dt class="text-slate-500">Finished</dt>
+    <dd class="font-mono">{{ deployment.finished_at.strftime('%Y-%m-%d %H:%M:%S') if deployment.finished_at else '—' }}</dd>
+  </dl>
+
+  {% if deployment.error_message %}
+  <div class="rounded-lg ring-1 ring-rose-500/30 bg-rose-500/10 text-rose-200 px-4 py-3 text-xs">
+    {{ deployment.error_message }}
+  </div>
+  {% endif %}
+
+  <div class="rounded-xl ring-1 ring-slate-200 dark:ring-white/5 overflow-hidden">
+    <div class="px-4 py-2.5 text-xs uppercase tracking-widest text-slate-500 border-b border-slate-200/60 dark:border-white/5">Logs</div>
+    <div class="bg-slate-950/70 text-slate-100 font-mono text-xs max-h-[360px] overflow-y-auto">
+      {% for line in logs %}
+      <div class="px-4 py-1 flex gap-3
+                  {% if line.level == 'ERROR' %}text-rose-300
+                  {% elif line.level == 'SUCCESS' %}text-emerald-300
+                  {% else %}text-slate-300{% endif %}">
+        <span class="text-slate-500">[{{ line.timestamp.strftime('%H:%M:%S') }}]</span>
+        <span class="text-slate-500 w-14">{{ line.level }}</span>
+        <span class="flex-1 break-all">{{ line.message }}</span>
+      </div>
+      {% else %}
+      <div class="px-4 py-3 text-slate-500">No logs.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% set status = deployment.status.value if deployment.status.value is defined else deployment.status %}
+  {% if deployment.process_group_id and status not in ('ROLLED_BACK','FAILED') %}
+  <div class="flex justify-end">
+    <button class="btn-danger"
+            hx-post="/api/history/{{ deployment.id }}/rollback"
+            hx-confirm="Stop and delete the process group on {{ deployment.target_env_name }}?"
+            hx-target="#hist-detail" hx-swap="innerHTML">
+      Rollback deployment
+    </button>
+  </div>
+  {% endif %}
+</div>

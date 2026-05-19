@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}History · {{ app_name }}{% endblock %}
+{% block crumb %}History{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="{ openId: null }">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Deployment history</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Every deployment run, with logs and rollback.</p>
+  </div>
+
+  <div class="card-glass overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-xs uppercase tracking-widest text-slate-500 bg-slate-50/60 dark:bg-white/[0.02]">
+          <tr>
+            <th class="text-left px-4 py-3 font-medium">Status</th>
+            <th class="text-left px-4 py-3 font-medium">Flow</th>
+            <th class="text-left px-4 py-3 font-medium">Source → Target</th>
+            <th class="text-left px-4 py-3 font-medium">Version</th>
+            <th class="text-left px-4 py-3 font-medium">When</th>
+            <th class="text-left px-4 py-3 font-medium">By</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200/60 dark:divide-white/5">
+          {% for d in deployments %}
+          <tr class="hover:bg-slate-50 dark:hover:bg-white/[0.03] transition">
+            <td class="px-4 py-3">
+              {% include "partials/_status_pill.html" %}
+              {% if d.was_upgrade %}
+                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase bg-violet-500/10 text-violet-600 dark:text-violet-300 ring-1 ring-violet-500/30">upgrade</span>
+              {% endif %}
+              {% if d.batch_size and d.batch_size > 1 %}
+                <span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold tracking-wider uppercase bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 ring-1 ring-indigo-500/30" title="Batch {{ d.batch_id }}">batch {{ d.batch_index + 1 }}/{{ d.batch_size }}</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 font-medium truncate max-w-[260px]">{{ d.flow_name or d.flow_id }}</td>
+            <td class="px-4 py-3 text-xs text-slate-500 font-mono">{{ d.source_env_name }} → {{ d.target_env_name }}</td>
+            <td class="px-4 py-3 font-mono text-xs">v{{ d.source_version }}{% if d.target_version %} → v{{ d.target_version }}{% endif %}</td>
+            <td class="px-4 py-3 text-xs text-slate-500 font-mono">{{ d.started_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td class="px-4 py-3 text-xs text-slate-500">{{ d.triggered_by }}</td>
+            <td class="px-4 py-3 text-right">
+              <button class="text-xs px-2.5 py-1 rounded-md ring-1 ring-slate-300 dark:ring-white/10 hover:bg-slate-100 dark:hover:bg-white/5"
+                      hx-get="/api/history/{{ d.id }}"
+                      hx-target="#hist-detail"
+                      hx-swap="innerHTML"
+                      @click="openId = {{ d.id }}">Details</button>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500">No deployments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Drawer -->
+  <div x-show="openId" x-transition.opacity class="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm" @click="openId = null" x-cloak></div>
+  <aside x-show="openId" x-transition:enter="transition transform duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+         x-transition:leave="transition transform duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+         class="fixed top-0 right-0 bottom-0 z-50 w-full sm:w-[640px] bg-white dark:bg-[#0e1018] shadow-2xl border-l border-slate-200/60 dark:border-white/5 overflow-y-auto"
+         x-cloak>
+    <header class="px-6 py-5 border-b border-slate-200/60 dark:border-white/5 flex items-center justify-between">
+      <div class="text-base font-semibold">Deployment detail</div>
+      <button @click="openId = null" class="p-2 rounded-md hover:bg-slate-100 dark:hover:bg-white/10 text-slate-500">
+        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div id="hist-detail" class="p-6"></div>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+services:
+  nifi-deploy:
+    build: .
+    image: nifi-flow-deployment-tool:latest
+    container_name: nifi-deploy
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./data/nifi_manager.db
+      - SECRET_KEY=${SECRET_KEY:-change-me-please}
+      - HTTP_TIMEOUT=30
+      - VERIFY_SSL=false
+    volumes:
+      - ./data:/app/data

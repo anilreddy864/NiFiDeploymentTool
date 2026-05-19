@@ -1,0 +1,31 @@
+<div class="space-y-3">
+  <div class="flex items-center gap-2">
+    <span class="text-xs font-mono font-semibold text-brand-600 dark:text-brand-300">v{{ version }}</span>
+    <span class="text-xs text-slate-500">by {{ meta.author or '—' }}</span>
+    <span class="text-xs text-slate-300 dark:text-white/10">·</span>
+    <span class="text-xs text-slate-500 font-mono">{{ meta.timestamp or '' }}</span>
+  </div>
+
+  {% if meta.comments %}
+  <div class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{{ meta.comments }}</div>
+  {% endif %}
+
+  <div class="grid grid-cols-2 gap-2 text-xs">
+    <div class="rounded-md ring-1 ring-slate-200 dark:ring-white/10 p-2">
+      <div class="text-slate-500">Processors</div>
+      <div class="font-semibold tabular-nums text-base">{{ counts.processors }}</div>
+    </div>
+    <div class="rounded-md ring-1 ring-slate-200 dark:ring-white/10 p-2">
+      <div class="text-slate-500">Connections</div>
+      <div class="font-semibold tabular-nums text-base">{{ counts.connections }}</div>
+    </div>
+    <div class="rounded-md ring-1 ring-slate-200 dark:ring-white/10 p-2">
+      <div class="text-slate-500">Process groups</div>
+      <div class="font-semibold tabular-nums text-base">{{ counts.processGroups }}</div>
+    </div>
+    <div class="rounded-md ring-1 ring-slate-200 dark:ring-white/10 p-2">
+      <div class="text-slate-500">Controller services</div>
+      <div class="font-semibold tabular-nums text-base">{{ counts.controllerServices }}</div>
+    </div>
+  </div>
+</div>

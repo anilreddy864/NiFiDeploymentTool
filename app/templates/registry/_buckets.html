@@ -1,0 +1,14 @@
+<ul class="space-y-0.5">
+  {% for b in buckets %}
+  <li>
+    <button class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-white/5 transition flex items-center gap-2"
+            hx-get="/api/registry/{{ env.id }}/buckets/{{ b.identifier }}/flows"
+            hx-target="#flows" hx-swap="innerHTML">
+      <svg viewBox="0 0 24 24" class="h-4 w-4 text-brand-500" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18v12H3zM3 7l2-3h14l2 3"/></svg>
+      <span class="text-sm font-medium truncate">{{ b.name }}</span>
+    </button>
+  </li>
+  {% else %}
+  <li class="text-xs text-slate-500 px-3 py-4">No buckets found.</li>
+  {% endfor %}
+</ul>

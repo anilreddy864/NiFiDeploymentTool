@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}Deploy · {{ app_name }}{% endblock %}
+{% block crumb %}Deploy{% endblock %}
+
+{% block content %}
+{% if not envs or envs|length < 2 %}
+  <div class="card-glass p-10 text-center">
+    <h1 class="text-xl font-semibold">You need at least two environments to deploy a flow</h1>
+    <p class="text-sm text-slate-500 mt-1">Configure source and target environments first.</p>
+    <a href="/environments" class="inline-block mt-4 px-3.5 py-2 rounded-md bg-brand-600 hover:bg-brand-500 text-white text-sm">Add environment</a>
+  </div>
+{% else %}
+
+<div x-data='deployWizard({{ envs_json|tojson }})' class="space-y-6">
+
+  <div class="flex items-end justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Deploy flows</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Select one or many flows from a bucket and deploy them as a single batched run.</p>
+    </div>
+    <div class="text-xs text-slate-500" x-show="selectedCount > 0">
+      <span class="font-semibold tabular-nums" x-text="selectedCount"></span> flow<span x-text="selectedCount === 1 ? '' : 's'"></span> queued
+    </div>
+  </div>
+
+  <!-- Stepper -->
+  <ol class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <template x-for="(label, idx) in steps" :key="idx">
+      <li class="flex items-center gap-3 px-4 py-3 rounded-xl ring-1"
+          :class="step > idx+1 ? 'ring-emerald-500/30 bg-emerald-500/5' :
+                  step === idx+1 ? 'ring-brand-500/40 bg-brand-500/5 shadow-glow' :
+                                   'ring-slate-200 dark:ring-white/5 bg-white/40 dark:bg-white/[0.02]'">
+        <span class="h-7 w-7 grid place-items-center rounded-full text-xs font-semibold"
+              :class="step > idx+1 ? 'bg-emerald-500 text-white' :
+                      step === idx+1 ? 'bg-brand-600 text-white' :
+                                       'bg-slate-200 dark:bg-white/10 text-slate-500'">
+          <template x-if="step > idx+1"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/></svg></template>
+          <template x-if="step <= idx+1"><span x-text="idx+1"></span></template>
+        </span>
+        <div>
+          <div class="text-[10px] uppercase tracking-widest text-slate-500">Step <span x-text="idx+1"></span></div>
+          <div class="text-sm font-medium" x-text="label"></div>
+        </div>
+      </li>
+    </template>
+  </ol>
+
+  <!-- Step 1: source + multi-flow select -->
+  <section class="card-glass p-5" x-show="step >= 1" x-transition>
+    <div>
+      <div class="text-sm font-semibold">1 · Choose source &amp; flows</div>
+      <div class="text-xs text-slate-500">Pick the environment + bucket, then tick the flows you want to deploy and adjust their versions.</div>
+    </div>
+
+    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="form-label">Source environment</span>
+        <select class="form-input" x-model="sourceId" @change="loadSourceBuckets()">
+          <option value="">Select…</option>
+          <template x-for="e in environments" :key="e.id">
+            <option :value="e.id" x-text="`${e.name} (${e.tier})`"></option>
+          </template>
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="form-label">Bucket</span>
+        <div id="source-buckets-host" class="min-h-[42px]"></div>
+      </label>
+    </div>
+
+    <div id="source-flows-host" class="mt-4"></div>
+
+    <div class="mt-4 flex justify-end">
+      <button class="btn-primary" :disabled="!sourceId || !bucketId || selectedCount === 0" @click="step = Math.max(step,2)">
+        Continue<span x-show="selectedCount > 0" x-text="` (${selectedCount})`"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Step 2: target -->
+  <section class="card-glass p-5" x-show="step >= 2" x-transition>
+    <div class="text-sm font-semibold">2 · Choose target</div>
+    <div class="text-xs text-slate-500">Pick where this batch should land. Each flow keeps its original name on the target.</div>
+
+    <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <label class="block">
+        <span class="form-label">Target environment</span>
+        <select class="form-input" x-model="targetId" @change="loadTargetBuckets()">
+          <option value="">Select…</option>
+          <template x-for="e in environments" :key="e.id">
+            <option :value="e.id" :disabled="String(e.id) === String(sourceId)" x-text="`${e.name} (${e.tier})`"></option>
+          </template>
+        </select>
+      </label>
+
+      <label class="block">
+        <span class="form-label">Target bucket</span>
+        <div id="target-buckets-host" class="min-h-[42px]"></div>
+      </label>
+    </div>
+
+    <div class="mt-4 flex items-center justify-between">
+      <button class="btn-ghost" @click="step = 1">Back</button>
+      <button class="btn-primary" :disabled="!targetId || !targetBucketName" @click="step = 3">Continue</button>
+    </div>
+  </section>
+
+  <!-- Step 3: review + options -->
+  <section class="card-glass p-5" x-show="step >= 3" x-transition>
+    <div class="text-sm font-semibold">3 · Review &amp; options</div>
+    <div class="text-xs text-slate-500">Verify the plan before running.</div>
+
+    <div class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <div class="rounded-xl ring-1 ring-slate-200 dark:ring-white/5 p-4 text-sm space-y-2">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Plan</div>
+        <div class="text-xs">
+          <b>From:</b> <span x-text="envName(sourceId)"></span> · <span class="font-mono" x-text="sourceBucketName"></span>
+        </div>
+        <div class="text-xs">
+          <b>To:</b> <span x-text="envName(targetId)"></span> · <span class="font-mono" x-text="targetBucketName"></span>
+        </div>
+        <div class="text-xs"><b>Flows:</b> <span x-text="selectedCount"></span></div>
+        <ul class="mt-2 max-h-[180px] overflow-y-auto divide-y divide-slate-200/60 dark:divide-white/5 text-xs font-mono">
+          <template x-for="(f, id) in selectedFlows" :key="id">
+            <li class="py-1 flex items-center gap-2">
+              <span class="text-slate-500">→</span>
+              <span class="truncate flex-1" x-text="f.name"></span>
+              <span class="text-brand-600 dark:text-brand-300">v<span x-text="f.version"></span></span>
+            </li>
+          </template>
+        </ul>
+      </div>
+
+      <div class="rounded-xl ring-1 ring-slate-200 dark:ring-white/5 p-4 space-y-3">
+        <label class="flex items-center gap-3 text-sm">
+          <input type="checkbox" class="form-check" x-model="dryRun" />
+          <span>Dry run — fetch source only, no writes</span>
+        </label>
+        <label class="flex items-center gap-3 text-sm">
+          <input type="checkbox" class="form-check" x-model="deployToCanvas" :disabled="dryRun" />
+          <span>Deploy onto target NiFi canvas (upgrades existing PG if found)</span>
+        </label>
+        <label class="flex items-center gap-3 text-sm">
+          <input type="checkbox" class="form-check" x-model="startAfter" :disabled="dryRun || !deployToCanvas" />
+          <span>Start process groups after deploy</span>
+        </label>
+      </div>
+    </div>
+
+    <form class="mt-4 flex items-center justify-between"
+          hx-post="/api/deploy/run"
+          hx-target="#deploy-result"
+          hx-swap="innerHTML"
+          hx-indicator="#deploy-spin"
+          @htmx:after-request="step = 4">
+      <input type="hidden" name="source_env_id" :value="sourceId" />
+      <input type="hidden" name="target_env_id" :value="targetId" />
+      <input type="hidden" name="bucket_id" :value="bucketId" />
+      <input type="hidden" name="target_bucket_name" :value="targetBucketName" />
+      <input type="hidden" name="dry_run" :value="dryRun ? '1' : ''" />
+      <input type="hidden" name="deploy_to_canvas" :value="(!dryRun && deployToCanvas) ? '1' : ''" />
+      <input type="hidden" name="start_after_deploy" :value="(!dryRun && deployToCanvas && startAfter) ? '1' : ''" />
+      <template x-for="(f, id) in selectedFlows" :key="id">
+        <input type="hidden" name="flows" :value="`${id}:${f.version}`" />
+      </template>
+
+      <button type="button" class="btn-ghost" @click="step = 2">Back</button>
+      <button type="submit" class="btn-primary" :disabled="selectedCount === 0">
+        <span id="deploy-spin" class="htmx-indicator inline-block animate-spin h-3.5 w-3.5 mr-2 rounded-full border-2 border-current border-r-transparent align-[-2px]"></span>
+        <span x-text="dryRun ? `Dry-run ${selectedCount} flow${selectedCount === 1 ? '' : 's'}` : `Deploy ${selectedCount} flow${selectedCount === 1 ? '' : 's'}`"></span>
+      </button>
+    </form>
+  </section>
+
+  <!-- Step 4: result -->
+  <section class="card-glass p-5" x-show="step >= 4" x-transition>
+    <div class="text-sm font-semibold">4 · Result</div>
+    <div class="text-xs text-slate-500">Per-flow outcomes and logs.</div>
+    <div id="deploy-result" class="mt-4"></div>
+  </section>
+</div>
+
+<script>
+function deployWizard(envList) {
+  return {
+    environments: envList,
+    steps: ['Source', 'Target', 'Review', 'Result'],
+    step: 1,
+    sourceId: '', targetId: '',
+    bucketId: '',
+    sourceBucketName: '',
+    targetBucketName: '',
+    // Selected flows: { flowId: { name, version, latest } }
+    selectedFlows: {},
+    dryRun: true, deployToCanvas: false, startAfter: false,
+
+    get selectedCount() { return Object.keys(this.selectedFlows).length; },
+
+    envName(id) {
+      const e = this.environments.find(x => String(x.id) === String(id));
+      return e ? `${e.name} (${e.tier})` : '';
+    },
+
+    toggleFlow(id, name, latest, checked) {
+      if (checked) {
+        this.selectedFlows[id] = { name, version: latest, latest };
+      } else {
+        delete this.selectedFlows[id];
+      }
+    },
+    updateVersion(id, value) {
+      const v = parseInt(value, 10);
+      if (this.selectedFlows[id] && !Number.isNaN(v) && v >= 1) {
+        this.selectedFlows[id].version = v;
+      }
+    },
+
+    loadSourceBuckets() {
+      this.bucketId = '';
+      this.sourceBucketName = '';
+      this.selectedFlows = {};
+      document.querySelector('#source-flows-host').innerHTML = '';
+      if (!this.sourceId) return;
+      htmx.ajax('GET', `/api/deploy/source/${this.sourceId}/buckets`, '#source-buckets-host');
+    },
+    loadSourceFlows() {
+      this.selectedFlows = {};
+      if (!this.sourceId || !this.bucketId) return;
+      htmx.ajax('GET', `/api/deploy/source/${this.sourceId}/buckets/${this.bucketId}/flows`, '#source-flows-host');
+    },
+    loadTargetBuckets() {
+      this.targetBucketName = '';
+      if (!this.targetId) return;
+      htmx.ajax('GET', `/api/deploy/target/${this.targetId}/buckets`, '#target-buckets-host');
+    },
+  }
+}
+</script>
+
+{% endif %}
+{% endblock %}

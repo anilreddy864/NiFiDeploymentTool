@@ -1,0 +1,28 @@
+<div class="px-2 pt-2 pb-3">
+  <div class="relative">
+    <svg class="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input type="text" placeholder="Filter flows…" value="{{ q }}"
+           hx-get="/api/registry/{{ env.id }}/buckets/{{ bucket_id }}/flows"
+           hx-trigger="keyup changed delay:200ms"
+           hx-target="#flows" hx-swap="innerHTML"
+           name="q"
+           class="form-input w-full pl-8 py-1.5 text-xs" />
+  </div>
+</div>
+<ul class="space-y-0.5">
+  {% for f in flows %}
+  <li>
+    <button class="w-full text-left px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-white/5 transition"
+            hx-get="/api/registry/{{ env.id }}/buckets/{{ bucket_id }}/flows/{{ f.identifier }}/versions"
+            hx-target="#versions" hx-swap="innerHTML">
+      <div class="text-sm font-medium truncate">{{ f.name }}</div>
+      {% if f.description %}
+      <div class="text-xs text-slate-500 truncate">{{ f.description }}</div>
+      {% endif %}
+      <div class="text-[11px] text-slate-500 mt-0.5 font-mono">{{ f.versionCount or 0 }} versions</div>
+    </button>
+  </li>
+  {% else %}
+  <li class="text-xs text-slate-500 px-3 py-4">No flows in this bucket.</li>
+  {% endfor %}
+</ul>

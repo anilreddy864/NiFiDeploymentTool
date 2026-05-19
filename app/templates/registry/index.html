@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Registry · {{ app_name }}{% endblock %}
+{% block crumb %}Registry{% endblock %}
+
+{% block content %}
+<div class="space-y-6"
+     x-data="{
+        envId: '{{ envs[0].id if envs else '' }}',
+        loadBuckets() {
+          if (!this.envId) return;
+          htmx.ajax('GET', `/api/registry/${this.envId}/buckets`, '#buckets');
+        }
+     }"
+     x-init="loadBuckets()">
+  <div class="flex items-end justify-between flex-wrap gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">Registry Explorer</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Browse buckets, flows, and versions on any environment’s NiFi Registry.</p>
+    </div>
+    {% if envs %}
+    <div class="flex items-center gap-2">
+      <label class="text-xs text-slate-500">Environment</label>
+      <select x-model="envId"
+              @change="loadBuckets()"
+              class="form-input min-w-[220px]">
+        {% for e in envs %}
+          <option value="{{ e.id }}">{{ e.name }} ({{ e.tier }})</option>
+        {% endfor %}
+      </select>
+      <button class="px-3 py-2 text-sm rounded-md ring-1 ring-slate-300 dark:ring-white/10 hover:bg-slate-100 dark:hover:bg-white/5"
+              @click="loadBuckets()">
+        Load
+      </button>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if not envs %}
+    <div class="card-glass p-10 text-center">
+      <p class="text-sm">Add an environment first to start exploring.</p>
+      <a href="/environments" class="inline-block mt-3 px-3 py-1.5 rounded-md bg-brand-600 text-white text-xs font-medium">Go to Environments</a>
+    </div>
+  {% else %}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="card-glass lg:col-span-3">
+      <header class="px-4 py-3 border-b border-slate-200/60 dark:border-white/5">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Buckets</div>
+      </header>
+      <div id="buckets" class="p-2 min-h-[420px]">
+        <div class="text-xs text-slate-500 px-3 py-4">Pick an environment and press <b>Load</b>.</div>
+      </div>
+    </div>
+
+    <div class="card-glass lg:col-span-4">
+      <header class="px-4 py-3 border-b border-slate-200/60 dark:border-white/5">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Flows</div>
+      </header>
+      <div id="flows" class="p-2 min-h-[420px]">
+        <div class="text-xs text-slate-500 px-3 py-4">Select a bucket to list flows.</div>
+      </div>
+    </div>
+
+    <div class="card-glass lg:col-span-5">
+      <header class="px-4 py-3 border-b border-slate-200/60 dark:border-white/5">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Versions</div>
+      </header>
+      <div id="versions" class="p-2 min-h-[420px]">
+        <div class="text-xs text-slate-500 px-3 py-4">Select a flow to view its versions, metadata, and diffs.</div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
