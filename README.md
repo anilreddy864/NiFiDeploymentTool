@@ -146,6 +146,18 @@ Registry versions are left in place — they're audit artifacts.
 - Compare is structural (counts + names); a full property-level diff is on
   the backlog.
 
-## License
+## Screenshots:
 
-MIT — use it freely.
+<img width="2507" height="1206" alt="image" src="https://github.com/user-attachments/assets/79c93a54-6b8d-4a06-adb6-9114558f70f7" />
+
+<img width="2530" height="1207" alt="image" src="https://github.com/user-attachments/assets/e43ccd5d-d464-4330-8241-5738c80fa676" />
+
+<img width="2501" height="1215" alt="image" src="https://github.com/user-attachments/assets/ca93a3fd-6a6c-402f-b148-e76dd5ec95b9" />
+
+<img width="2492" height="1225" alt="image" src="https://github.com/user-attachments/assets/bb052bf4-779f-44f6-b209-1fad6be7c96d" />
+
+<img width="2512" height="1212" alt="image" src="https://github.com/user-attachments/assets/ab8e6890-23b1-489d-a78e-3295205c11b4" />
+
+
+
+
